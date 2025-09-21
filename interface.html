@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porto ChatBot - Os Al-Caisrítmicos</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 40px auto; background: #f4f7f6; }
+        .chat-container { border: 1px solid #ccc; padding: 20px; border-radius: 8px; background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+        #chat-output { height: 400px; overflow-y: scroll; border: 1px solid #ddd; padding: 10px; margin-bottom: 20px; background-color: #fafafa; }
+        .input-area { display: flex; }
+        #user-input { flex-grow: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        button { padding: 10px 15px; border: none; background-color: #007bff; color: white; border-radius: 4px; cursor: pointer; margin-left: 10px; font-size: 16px;}
+        .message { margin: 10px 0; padding: 8px 12px; border-radius: 18px; max-width: 70%; line-height: 1.4; }
+        .user-message { background-color: #dcf8c6; align-self: flex-end; text-align: right; margin-left: auto; }
+        .bot-message { background-color: #f1f0f0; align-self: flex-start; }
+        .message-wrapper { display: flex; flex-direction: column; }
+        .error-message { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <h1>Porto ChatBot 🚢</h1>
+        <div class="message-wrapper" id="chat-output">
+            <div class="message bot-message">Olá! Sou o assistente virtual do Porto de Santos. Como posso ajudar?</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="user-input" placeholder="Digite sua pergunta aqui...">
+            <button onclick="enviarPergunta()">Enviar</button>
+        </div>
+    </div>
+
+    <script>
+        const chatOutput = document.getElementById('chat-output');
+        const userInput = document.getElementById('user-input');
+
+        userInput.addEventListener("keyup", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                enviarPergunta();
+            }
+        });
+
+        async function enviarPergunta() {
+            const pergunta = userInput.value;
+            if (!pergunta) return;
+
+            adicionarMensagem(pergunta, 'user-message');
+            userInput.value = '';
+            adicionarMensagem('Pensando...', 'bot-message', 'loading');
+            
+            // ####### URL DE PRODUÇÃO ATUALIZADA #######
+            const webhookURL = 'https://n8n.hackathon.souamigu.org.br/webhook/72c28039-29b7-4b9a-ba97-8b621baffed7';
+
+            try {
+                const response = await fetch(webhookURL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ "pergunta": pergunta })
+                });
+
+                document.getElementById('loading').remove();
+
+                if (!response.ok) {
+                    throw new Error(`Erro na resposta do servidor: ${response.status}`);
+                }
+
+                const respostaDoBot = await response.json();
+                
+                const textoResposta = respostaDoBot.resposta;
+                
+                if (textoResposta === undefined) {
+                     throw new Error("O N8N respondeu, mas não encontrei um campo 'resposta' no JSON. Verifique o último nó do seu workflow.");
+                }
+
+                adicionarMensagem(textoResposta, 'bot-message');
+
+            } catch (error) {
+                if(document.getElementById('loading')) {
+                    document.getElementById('loading').remove();
+                }
+                adicionarMensagem(`ERRO: ${error.message}. Verifique o console (F12) para mais detalhes.`, 'error-message');
+                console.error('Detalhes do Erro:', error);
+            }
+        }
+
+        function adicionarMensagem(texto, classe, id = '') {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', classe);
+            if (id) {
+                messageDiv.id = id;
+            }
+            messageDiv.textContent = texto;
+            chatOutput.appendChild(messageDiv);
+            chatOutput.scrollTop = chatOutput.scrollHeight;
+        }
+    </script>
+
+</body>
+</html>
